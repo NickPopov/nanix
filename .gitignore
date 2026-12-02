@@ -1,0 +1,4 @@
+# Ignore everything except the build script
+/*
+!/build.sh
+!/.gitignore
