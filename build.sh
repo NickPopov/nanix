@@ -1,5 +1,8 @@
+#!/bin/bash
+set -e
+
 KERNEL_VERSION=5.15.226
-BUSYBOX_VERSION=1.38.1
+BUSYBOX_VERSION=1.38.0
 
 
 mkdir -p src
@@ -10,9 +13,9 @@ cd src
     wget https://www.kernel.org/pub/linux/kernel/v$KERNEL_MAJOR.x/linux-$KERNEL_VERSION.tar.xz
     tar -xf linux-$KERNEL_VERSION.tar.xz
     cd linux-$KERNEL_VERSION
-        apt install -y flex bison libssl-dev libelf-dev
+        sudo apt install -y flex bison libssl-dev libelf-dev
         make defconfig
-        make -j8 || exit
+        make -j8
     cd ..
 
 #Busybox    
@@ -22,7 +25,7 @@ cd src
         make defconfig
         sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/' .config
         sed -i 's/^CONFIG_TC=y$/# CONFIG_TC is not set/' .config
-        make -j8 || exit
+        make -j8
     cd ..
 cd ..
 
@@ -48,7 +51,7 @@ cd initrd
     echo 'setsid cttyhack /bin/sh' >> init
     echo 'poweroff -f' >> init
 
-    chmod +x init #chmod -R 777 .
+    chmod +x init
     
     find . | cpio -o -H newc > ../initrd.img 
 
@@ -56,5 +59,5 @@ cd ..
 
 
 sudo apt install -y qemu-system-x86
-qemu-system-x86_64 -kernel bzImage -initrd initrd.img
+qemu-system-x86_64 -kernel bzImage -initrd initrd.img -nographic -append "console=ttyS0"
 
