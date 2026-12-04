@@ -104,12 +104,46 @@ int myFork()
     return 0;
 }
 
+int cow()
+{
+    int x = 1;
+    printf("x = %d, &x = %p\n", x, (void*)&x);
+    printf("fork\n");
+    fflush(stdout);
+    pid_t childPid = fork();
+    if (childPid < 0)
+    {
+        perror("fork");
+        return 1;
+    }
+
+    if(childPid == 0)
+    {
+        x = 100;
+        printf("child: x = %d, &x = %p\n", x, (void*)&x);
+        exit(42);
+    }
+    else
+    {
+        int status;
+        waitpid(childPid, &status, 0);
+        if (WIFEXITED(status))
+        {
+            int code = WEXITSTATUS(status);
+            printf("Child exited normally with code %d\n", code);
+        }
+        printf("parent: x = %d, &x = %p\n", x, (void*)&x);
+    }
+    
+    return 0;
+}
+
 
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        printf("usage: %s ps|fork\n", argv[0]);
+        printf("usage: %s ps|fork|cow\n", argv[0]);
         return 1;
     }
 
@@ -120,6 +154,10 @@ int main(int argc, char *argv[])
     else if (strcmp(argv[1],"fork") == 0)
     {
         return myFork();
+    }
+    else if (strcmp(argv[1],"cow") == 0)
+    {
+        return cow();
     }
     else
     {
