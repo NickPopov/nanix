@@ -5,6 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <time.h>
 
 int is_number(const char *str)
 {
@@ -217,11 +218,74 @@ int orphan()
     return 0;
 }
 
+int children(int n)
+{
+    if (n <= 0 && n >= 256)
+    {
+        printf("Children should be in range 0 - 256\n");
+        return 1;
+    }
+
+    int started = 0;
+    for (int i = 0; i < n; i++)
+    {
+        printf("fork %d\n", i);
+        fflush(stdout);
+        pid_t childPid = fork();
+        if (childPid < 0)
+        {
+            perror("fork");
+            continue;
+        }
+        started++;
+
+        if (childPid == 0)
+        {
+            printf("child: PID %d, PPID %d, index %d\n", getpid(), getppid(), i);
+            srand((unsigned int)(getpid()^time(NULL)));
+            int sleepTime = (rand() % 10) + 1;
+            printf("child: sleeping for %d seconds...\n", sleepTime);
+            fflush(stdout);
+            sleep(sleepTime);
+            exit(i);
+        }
+    }
+
+    printf("parent: PID %d\n", getpid());
+    printf("parent: waiting...\n");
+    for (int i = 0; i < started; i++)
+    {
+        int status;
+        pid_t childPid = waitpid(-1, &status, 0);
+        if (childPid != -1)
+        {
+            if (WIFEXITED(status))
+            {
+                int code = WEXITSTATUS(status);
+                printf("Child %d exited with %d\n", childPid, code);
+            }
+            else if (WIFSIGNALED(status))
+            {
+                int sig = WTERMSIG(status);
+                printf("Child %d killed by signal %d (%s)\n", childPid, sig, strsignal(sig));
+            }
+        }
+        else
+        {
+            perror("waitpid");
+        }
+    }
+
+    printf("parent: done\n");
+
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        printf("usage: %s ps|fork|cow|zombie|orphan\n", argv[0]);
+        printf("usage: %s ps|fork|cow|zombie|orphan|children\n", argv[0]);
         return 1;
     }
 
@@ -244,6 +308,17 @@ int main(int argc, char *argv[])
     else if (strcmp(argv[1], "orphan") == 0)
     {
         return orphan();
+    }
+    else if (strcmp(argv[1], "children") == 0)
+    {
+        if (argc > 2 && is_number(argv[2]))
+        {
+            return children(atoi(argv[2]));
+        }
+        else
+        {
+            printf("usage: children <number>\n");
+        }
     }
     else
     {
