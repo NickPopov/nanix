@@ -6,11 +6,11 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
-int is_number(const char* str)
+int is_number(const char *str)
 {
     for (int i = 0; str[i] != '\0'; i++)
     {
-        if(!isdigit((unsigned char)str[i]))
+        if (!isdigit((unsigned char)str[i]))
         {
             return 0;
         }
@@ -20,8 +20,8 @@ int is_number(const char* str)
 
 int ps()
 {
-    const char* path = "/proc";
-    DIR* dir = opendir(path);
+    const char *path = "/proc";
+    DIR *dir = opendir(path);
     if (!dir)
     {
         perror("opendir");
@@ -30,33 +30,34 @@ int ps()
 
     printf("pid\tppid\tpgid\tsid\n");
 
-    struct dirent* item;
-    while((item = readdir(dir)) != NULL)
-    {   
-        if((item->d_type == DT_DIR) && is_number(item->d_name))
+    struct dirent *item;
+    while ((item = readdir(dir)) != NULL)
+    {
+        if ((item->d_type == DT_DIR) && is_number(item->d_name))
         {
             char statusPath[512];
-            const char* format = "%s/%s/status";
+            const char *format = "%s/%s/status";
             snprintf(statusPath, sizeof(statusPath), format, path, item->d_name);
-            FILE* status = fopen(statusPath, "r");
-            if(!status)
+            FILE *status = fopen(statusPath, "r");
+            if (!status)
             {
                 continue;
             }
 
             int ppid = 0;
-            char s[256];            
-            while(fgets(s, sizeof(s), status) != NULL) {
-                if(strncmp(s, "PPid:", strlen("PPid:")) == 0)
+            char s[256];
+            while (fgets(s, sizeof(s), status) != NULL)
+            {
+                if (strncmp(s, "PPid:", strlen("PPid:")) == 0)
                 {
-                    ppid = atoi(s+5);
+                    ppid = atoi(s + 5);
                     break;
                 }
             }
             fclose(status);
 
             int pid = atoi(item->d_name);
-            pid_t pgid = getpgid(pid);            
+            pid_t pgid = getpgid(pid);
             pid_t sid = getsid(pid);
 
             printf("%d\t%d\t%d\t%d\n", pid, ppid, pgid, sid);
@@ -67,7 +68,6 @@ int ps()
 
     return 0;
 }
-
 
 int myFork()
 {
@@ -81,7 +81,7 @@ int myFork()
         return 1;
     }
 
-    if(childPid == 0)
+    if (childPid == 0)
     {
         printf("child: PID %d, PPID %d\n", getpid(), getppid());
         printf("child: sleeping...\n");
@@ -107,7 +107,7 @@ int myFork()
 int cow()
 {
     int x = 1;
-    printf("x = %d, &x = %p\n", x, (void*)&x);
+    printf("x = %d, &x = %p\n", x, (void *)&x);
     printf("fork\n");
     fflush(stdout);
     pid_t childPid = fork();
@@ -117,10 +117,10 @@ int cow()
         return 1;
     }
 
-    if(childPid == 0)
+    if (childPid == 0)
     {
         x = 100;
-        printf("child: x = %d, &x = %p\n", x, (void*)&x);
+        printf("child: x = %d, &x = %p\n", x, (void *)&x);
         exit(42);
     }
     else
@@ -138,9 +138,9 @@ int cow()
         {
             perror("waitpid");
         }
-        printf("parent: x = %d, &x = %p\n", x, (void*)&x);
+        printf("parent: x = %d, &x = %p\n", x, (void *)&x);
     }
-    
+
     return 0;
 }
 
@@ -156,7 +156,7 @@ int zombie()
         return 1;
     }
 
-    if(childPid == 0)
+    if (childPid == 0)
     {
         printf("child: PID %d\n", getpid());
         printf("child: exit\n");
@@ -194,19 +194,19 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (strcmp(argv[1],"ps") == 0)
+    if (strcmp(argv[1], "ps") == 0)
     {
-         return ps();
+        return ps();
     }
-    else if (strcmp(argv[1],"fork") == 0)
+    else if (strcmp(argv[1], "fork") == 0)
     {
         return myFork();
     }
-    else if (strcmp(argv[1],"cow") == 0)
+    else if (strcmp(argv[1], "cow") == 0)
     {
         return cow();
     }
-    else if (strcmp(argv[1],"zombie") == 0)
+    else if (strcmp(argv[1], "zombie") == 0)
     {
         return zombie();
     }
@@ -214,6 +214,6 @@ int main(int argc, char *argv[])
     {
         printf("Input %s not found!\n", argv[1]);
     }
-    
-    return 1;   
+
+    return 1;
 }
