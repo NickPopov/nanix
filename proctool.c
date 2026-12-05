@@ -85,7 +85,7 @@ int myFork()
     {
         printf("child: PID %d, PPID %d\n", getpid(), getppid());
         printf("child: sleeping...\n");
-        sleep(10);
+        sleep(20);
         exit(42);
     }
     else
@@ -126,11 +126,17 @@ int cow()
     else
     {
         int status;
-        waitpid(childPid, &status, 0);
-        if (WIFEXITED(status))
+        if (waitpid(childPid, &status, 0) != -1)
         {
-            int code = WEXITSTATUS(status);
-            printf("Child exited normally with code %d\n", code);
+            if (WIFEXITED(status))
+            {
+                int code = WEXITSTATUS(status);
+                printf("Child exited normally with code %d\n", code);
+            }
+        }
+        else
+        {
+            perror("waitpid");
         }
         printf("parent: x = %d, &x = %p\n", x, (void*)&x);
     }
@@ -138,12 +144,53 @@ int cow()
     return 0;
 }
 
+int zombie()
+{
+    printf("fork\n");
+    fflush(stdout);
+
+    pid_t childPid = fork();
+    if (childPid < 0)
+    {
+        perror("fork");
+        return 1;
+    }
+
+    if(childPid == 0)
+    {
+        printf("child: PID %d\n", getpid());
+        printf("child: exit\n");
+        exit(42);
+    }
+    else
+    {
+        printf("parent: PID %d\n", getpid());
+        printf("parent: sleeping...\n");
+        sleep(20);
+
+        int status;
+        if (waitpid(childPid, &status, 0) != -1)
+        {
+            if (WIFEXITED(status))
+            {
+                int code = WEXITSTATUS(status);
+                printf("Child exited normally with code %d\n", code);
+            }
+        }
+        else
+        {
+            perror("waitpid");
+        }
+    }
+
+    return 0;
+}
 
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        printf("usage: %s ps|fork|cow\n", argv[0]);
+        printf("usage: %s ps|fork|cow|zombie\n", argv[0]);
         return 1;
     }
 
@@ -158,6 +205,10 @@ int main(int argc, char *argv[])
     else if (strcmp(argv[1],"cow") == 0)
     {
         return cow();
+    }
+    else if (strcmp(argv[1],"zombie") == 0)
+    {
+        return zombie();
     }
     else
     {
