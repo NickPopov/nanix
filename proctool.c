@@ -186,11 +186,42 @@ int zombie()
     return 0;
 }
 
+int orphan()
+{
+    printf("fork\n");
+    fflush(stdout);
+
+    pid_t childPid = fork();
+    if (childPid < 0)
+    {
+        perror("fork");
+        return 1;
+    }
+
+    if (childPid == 0)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            printf("child: PID %d, PPID %d\n", getpid(), getppid());
+            sleep(1);
+        }
+        printf("child: done\n");
+    }
+    else
+    {
+        printf("parent: PID %d\n", getpid());
+        printf("parent: exit\n");
+        exit(0);
+    }   
+
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
     {
-        printf("usage: %s ps|fork|cow|zombie\n", argv[0]);
+        printf("usage: %s ps|fork|cow|zombie|orphan\n", argv[0]);
         return 1;
     }
 
@@ -209,6 +240,10 @@ int main(int argc, char *argv[])
     else if (strcmp(argv[1], "zombie") == 0)
     {
         return zombie();
+    }
+    else if (strcmp(argv[1], "orphan") == 0)
+    {
+        return orphan();
     }
     else
     {
