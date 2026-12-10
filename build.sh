@@ -5,8 +5,8 @@ KERNEL_VERSION=5.15.226
 BUSYBOX_VERSION=1.38.0
 
 
-mkdir -p src
-cd src
+mkdir -p third_party
+cd third_party
 
 #Kernel
     KERNEL_MAJOR=$(echo $KERNEL_VERSION | sed 's/\([0-9]*\)[^0-9].*/\1/')
@@ -29,7 +29,12 @@ cd src
     cd ..
 cd ..
 
-cp src/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
+
+cp third_party/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
+
+#proctool
+cmake -S . -B build
+cmake --build build
 
 #initrd
 mkdir -p initrd
@@ -37,9 +42,10 @@ cd initrd
 
     mkdir -p bin dev proc sys
     cd bin
-        cp ../../src/busybox-$BUSYBOX_VERSION/busybox ./
+        cp ../../build/proctool ./
+        cp ../../third_party/busybox-$BUSYBOX_VERSION/busybox ./
         for prog in $(./busybox --list); do
-            ln -s /bin/busybox ./$prog
+            ln -sf /bin/busybox ./$prog
         done
     cd ..
 
