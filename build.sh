@@ -33,8 +33,7 @@ cd ..
 cp third_party/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
 
 #proctool
-cmake -S . -B build
-cmake --build build
+make
 
 #initrd
 mkdir -p initrd

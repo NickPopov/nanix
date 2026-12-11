@@ -6,7 +6,7 @@ A minimal Linux system: a Linux kernel and a static BusyBox, running entirely in
 
 1. Downloads and builds Linux 5.15.226 using the default config (`make defconfig`).
 2. Downloads and builds BusyBox 1.38.0 as a static binary, with `tc` disabled because it fails to build.
-3. Builds `proctool` with CMake as a static binary.
+3. Builds `proctool` with `make` as a static binary.
 4. Creates an initramfs (`initrd.img`) containing BusyBox, `proctool`, a symlink for each applet, and an `/init` script. The script:
    - mounts `/sys`, `/proc` and `/dev`
    - lowers kernel log verbosity
@@ -20,7 +20,7 @@ A minimal Linux system: a Linux kernel and a static BusyBox, running entirely in
 sudo bash build.sh
 ```
 
-The script needs root because it installs packages with `apt` (Debian/Ubuntu). CMake 3.20 or newer and a C compiler must already be installed. Type `exit` in the shell to shut the VM down.
+The script needs root because it installs packages with `apt` (Debian/Ubuntu). `make` and a C compiler must already be installed. Type `exit` in the shell to shut the VM down.
 
 Nothing is saved between boots, because the root filesystem lives in RAM. The kernel and BusyBox sources go in `third_party/`. That directory and the build outputs (`build/`, `bzImage`, `initrd/`, `initrd.img`) are not tracked by git.
 
@@ -51,7 +51,6 @@ ps -o pid,ppid,stat,args
 You can also build and run `proctool` on its own, without the VM:
 
 ```sh
-cmake -S . -B build
-cmake --build build
+make
 ./build/proctool ps
 ```

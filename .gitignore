@@ -4,4 +4,4 @@
 !/.gitignore
 !/README.md
 !/src/
-!/CMakeLists.txt
+!/Makefile
