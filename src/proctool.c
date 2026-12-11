@@ -220,7 +220,7 @@ int orphan()
 
 int children(int n)
 {
-    if (n <= 0 && n >= 256)
+    if (n <= 0 || n >= 256)
     {
         printf("Children should be in range 0 - 256\n");
         return 1;
