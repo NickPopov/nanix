@@ -29,11 +29,14 @@ cd ..
 #proctool
 make
 
+#file system
+[ -f disk.img ] || { truncate -s 64M disk.img; mkfs.ext2 disk.img; }
+
 #initrd
 mkdir -p initrd
 cd initrd
 
-    mkdir -p bin dev proc sys
+    mkdir -p bin dev proc sys mnt
     [ -e dev/console ] || sudo mknod -m 600 dev/console c 5 1
     cd bin
         cp ../../build/proctool ./
@@ -47,8 +50,11 @@ cd initrd
     echo 'mount -t sysfs sysfs /sys' >> init
     echo 'mount -t proc proc /proc' >> init
     echo 'mount -t devtmpfs udev /dev' >> init
+    echo 'mount -t ext2 /dev/sda /mnt' >> init
     echo 'sysctl -w kernel.printk="2 4 1 7"' >> init
     echo 'setsid cttyhack /bin/sh' >> init
+    echo 'sync' >> init
+    echo 'umount /mnt' >> init
     echo 'poweroff -f' >> init
 
     chmod +x init
@@ -80,5 +86,6 @@ cp third_party/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
 
 
 sudo apt install -y qemu-system-x86
-qemu-system-x86_64 -kernel bzImage -nographic -append "console=ttyS0"
+qemu-system-x86_64 -kernel bzImage -nographic -append "console=ttyS0" \
+    -drive file=disk.img,format=raw,if=ide
 
