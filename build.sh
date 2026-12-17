@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+ROOT_DIR=$(pwd)
 
 KERNEL_VERSION=5.15.226
 BUSYBOX_VERSION=1.38.0
@@ -7,20 +8,13 @@ BUSYBOX_VERSION=1.38.0
 
 mkdir -p third_party
 cd third_party
-
-#Kernel
-    KERNEL_MAJOR=$(echo $KERNEL_VERSION | sed 's/\([0-9]*\)[^0-9].*/\1/')
-    wget https://www.kernel.org/pub/linux/kernel/v$KERNEL_MAJOR.x/linux-$KERNEL_VERSION.tar.xz
-    tar -xf linux-$KERNEL_VERSION.tar.xz
-    cd linux-$KERNEL_VERSION
-        sudo apt install -y flex bison libssl-dev libelf-dev
-        make defconfig
-        make -j8
-    cd ..
-
 #Busybox    
-    wget https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2
-    tar -xf busybox-$BUSYBOX_VERSION.tar.bz2
+    BUSYBOX_TAR=busybox-$BUSYBOX_VERSION.tar.bz2
+    if [ ! -f $BUSYBOX_TAR ]; then
+        wget -O $BUSYBOX_TAR.part https://busybox.net/downloads/$BUSYBOX_TAR
+        mv $BUSYBOX_TAR.part $BUSYBOX_TAR
+    fi
+    [ -d busybox-$BUSYBOX_VERSION ] || tar -xf $BUSYBOX_TAR
     cd busybox-$BUSYBOX_VERSION
         make defconfig
         sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/' .config
@@ -30,7 +24,7 @@ cd third_party
 cd ..
 
 
-cp third_party/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
+
 
 #proctool
 make
@@ -40,6 +34,7 @@ mkdir -p initrd
 cd initrd
 
     mkdir -p bin dev proc sys
+    [ -e dev/console ] || sudo mknod -m 600 dev/console c 5 1
     cd bin
         cp ../../build/proctool ./
         cp ../../third_party/busybox-$BUSYBOX_VERSION/busybox ./
@@ -58,11 +53,32 @@ cd initrd
 
     chmod +x init
     
-    find . | cpio -o -H newc > ../initrd.img 
+    find . | cpio -o -H newc -R 0:0 > ../initramfs.cpio
 
 cd ..
 
 
+#Kernel
+cd third_party
+    KERNEL_MAJOR=$(echo $KERNEL_VERSION | sed 's/\([0-9]*\)[^0-9].*/\1/')
+    KERNEL_TAR=linux-$KERNEL_VERSION.tar.xz
+    if [ ! -f $KERNEL_TAR ]; then
+        wget -O $KERNEL_TAR.part https://www.kernel.org/pub/linux/kernel/v$KERNEL_MAJOR.x/$KERNEL_TAR
+        mv $KERNEL_TAR.part $KERNEL_TAR
+    fi
+    [ -d linux-$KERNEL_VERSION ] || tar -xf $KERNEL_TAR
+    cd linux-$KERNEL_VERSION
+        sudo apt install -y flex bison libssl-dev libelf-dev
+        make defconfig
+        scripts/config --set-str INITRAMFS_SOURCE "$ROOT_DIR/initramfs.cpio"
+        make olddefconfig
+        make -j"$(nproc)"
+    cd ..
+cd ..
+
+cp third_party/linux-$KERNEL_VERSION/arch/x86_64/boot/bzImage ./
+
+
 sudo apt install -y qemu-system-x86
-qemu-system-x86_64 -kernel bzImage -initrd initrd.img -nographic -append "console=ttyS0"
+qemu-system-x86_64 -kernel bzImage -nographic -append "console=ttyS0"
 
