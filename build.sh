@@ -23,20 +23,36 @@ cd third_party
     cd ..
 cd ..
 
+#initrd
+rm -rf initrd
+mkdir -p initrd
+cd initrd
 
+    mkdir -p bin dev newroot
+    [ -e dev/console ] || sudo mknod -m 600 dev/console c 5 1
+    cp ../third_party/busybox-$BUSYBOX_VERSION/busybox bin/
+    for prog in sh mount umount switch_root; do ln -sf busybox bin/$prog; done
 
+    echo '#!/bin/sh' > init
+    echo 'mount -t devtmpfs udev /dev' >> init
+    echo 'mount -t ext2 /dev/sda /newroot' >> init
+    echo 'umount /dev' >> init
+    echo 'exec switch_root /newroot /sbin/init' >> init
+
+    chmod +x init
+    
+    find . | cpio -o -H newc -R 0:0 > ../initramfs.cpio
+    
+cd ..
 
 #proctool
 make
 
-#file system
-[ -f disk.img ] || { truncate -s 64M disk.img; mkfs.ext2 disk.img; }
+#rootfs
+mkdir -p rootfs
+cd rootfs
 
-#initrd
-mkdir -p initrd
-cd initrd
-
-    mkdir -p bin dev proc sys mnt
+    mkdir -p bin dev proc sys
     [ -e dev/console ] || sudo mknod -m 600 dev/console c 5 1
     cd bin
         cp ../../build/proctool ./
@@ -46,23 +62,27 @@ cd initrd
         done
     cd ..
 
-    echo '#!/bin/sh' > init
-    echo 'mount -t sysfs sysfs /sys' >> init
-    echo 'mount -t proc proc /proc' >> init
-    echo 'mount -t devtmpfs udev /dev' >> init
-    echo 'mount -t ext2 /dev/sda /mnt' >> init
-    echo 'sysctl -w kernel.printk="2 4 1 7"' >> init
-    echo 'setsid cttyhack /bin/sh' >> init
-    echo 'sync' >> init
-    echo 'umount /mnt' >> init
-    echo 'poweroff -f' >> init
+    mkdir -p sbin
+    cd sbin
 
-    chmod +x init
-    
-    find . | cpio -o -H newc -R 0:0 > ../initramfs.cpio
+        echo '#!/bin/sh' > init
+        echo 'mount -t devtmpfs udev /dev' >> init
+        echo 'mount -t proc proc /proc' >> init
+        echo 'mount -t sysfs sysfs /sys' >> init
+        echo 'sysctl -w kernel.printk="2 4 1 7"' >> init
+        echo 'setsid cttyhack /bin/sh' >> init
+        echo 'sync' >> init
+        echo 'mount -o remount,ro /' >> init
+        echo 'poweroff -f' >> init
+
+    cd ..
+
+    chmod +x sbin/init
 
 cd ..
 
+#file system
+[ -f disk.img ] || { truncate -s 64M disk.img; mkfs.ext2 -d rootfs disk.img; }
 
 #Kernel
 cd third_party
